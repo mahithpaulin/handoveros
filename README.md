@@ -3,12 +3,14 @@
 Website ownership handover, done properly.
 
 HandoverOS lets a developer register a website, manage the client receiving it,
-and — in later phases — hand over Vercel, GitHub, Supabase and domain ownership
-through one guided client portal with verified outcomes and an audit trail.
+and hand over Vercel, GitHub, Supabase and domain ownership through one guided
+client portal with verified outcomes and an audit trail.
 
-**This repository currently implements Phases 1-2** (foundation, invitations and
-the client portal) and prepares the Phase 3-6 architecture. It does not claim
-any provider transfer is implemented until its adapter is enabled and verified.
+**This repository implements Phases 1-5** (foundation, invitations, client
+portal, provider connections and transfers) and prepares Phase 6 (reports and
+hardening). Provider code paths are complete, but no live provider transfer has
+been verified yet because this deployment has no provider credentials. Do not
+claim a live transfer until it is run against an authorized test project.
 
 ## Current status
 
@@ -19,11 +21,12 @@ any provider transfer is implemented until its adapter is enabled and verified.
 | Database migrations, RLS, audit schema, storage bucket | Implemented |
 | Developer dashboard: overview, profile, clients, projects | Implemented |
 | Client portal + secure invitations | Implemented (needs live Supabase verification) |
-| Vercel adapter | Phase 3 (contracts and capability matrix only) |
-| GitHub adapter | Phase 4 (contracts and capability matrix only) |
-| Supabase Management + domain adapters | Phase 5 (contracts only) |
+| Vercel OAuth + ownership claim flow | Implemented (not live-verified) |
+| GitHub OAuth + repository transfer flow | Implemented (not live-verified) |
+| Supabase Management API + project transfer | Implemented (not live-verified) |
+| Domain DNS TXT verification + manual registrar guidance | Implemented (not live-verified) |
 | Verification engine + handover reports | Phase 6 (readiness checks implemented) |
-| Database-backed transfer queue + retry worker | Implemented foundation |
+| Database-backed transfer queue + retry worker | Implemented |
 
 Every adapter explicitly labels each operation as **Automated**, **Approval
 required**, or **Manual**. No manual provider step is presented as automated.
@@ -78,15 +81,16 @@ openssl rand -base64 32   # CRON_SECRET
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Browser-safe Supabase key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Server-only admin operations, jobs, identity linking |
 | `NEXT_PUBLIC_SITE_URL` | Yes | Auth redirects and invitation links |
-| `INVITATION_SIGNING_SECRET` | Phase 2+ | HMAC key for signed invitation tokens |
-| `PROVIDER_TOKEN_ENCRYPTION_KEY` | Phase 3+ | AES-256-GCM key for provider credentials |
+| `INVITATION_SIGNING_SECRET` | Yes | HMAC key for signed invitation tokens |
+| `PROVIDER_TOKEN_ENCRYPTION_KEY` | Yes | AES-256-GCM key for provider credentials |
 | `CRON_SECRET` | Worker | Bearer secret for `/api/jobs/tick` |
-| `VERCEL_CLIENT_ID/SECRET` | Phase 3 | Vercel OAuth app |
-| `GITHUB_CLIENT_ID/SECRET` | Phase 4 | GitHub OAuth app |
-| `SUPABASE_MANAGEMENT_API_TOKEN` | Phase 5 | Supabase Management API token |
+| `VERCEL_CLIENT_ID/SECRET` | Vercel | Vercel OAuth app |
+| `GITHUB_CLIENT_ID/SECRET` | GitHub | GitHub OAuth app |
 
-Never expose the service-role key, Management API token or encryption keys to the
-browser. None use the `NEXT_PUBLIC_` prefix.
+Supabase uses a per-developer Management API token entered in
+`/dashboard/integrations`; it is encrypted with `PROVIDER_TOKEN_ENCRYPTION_KEY`
+and never displayed again. Never expose the service-role key, provider tokens or
+encryption keys to the browser. None use the `NEXT_PUBLIC_` prefix.
 
 ## Architecture
 
@@ -144,7 +148,7 @@ Do not use in-memory background jobs.
 | --- | --- | --- | --- | --- |
 | Vercel | OAuth | Discover projects, verify ownership | Create transfer claim | Client accepts claim in Vercel |
 | GitHub | OAuth | Discover repo, validate permissions, verify destination, ZIP fallback | Initiate transfer | Recipient accepts transfer |
-| Supabase | Management API token | Inspect projects, preview dependencies, verify organization | — | Organization/project transfer where no documented automated endpoint exists |
+| Supabase | Management API token | Validate organization, preview dependencies, transfer project, verify organization | Handover approval before transfer | Billing/add-on changes and paid-plan decisions |
 | Domain | Manual | Record registrar, verify DNS/HTTP | — | Registrar transfer and auth code |
 
 ## Testing and verification
@@ -155,11 +159,11 @@ npm run lint
 npm run build
 ```
 
-Phases 1-2 have been verified by typecheck, lint and a production build. Live
+Phases 1-5 have been verified by typecheck, lint and a production build. Live
 Supabase auth, database migrations and email delivery require a configured
-project. Provider integrations and transfer flows are tested with mocked APIs
-before any real transfer, and real transfers are only run on explicitly
-authorized test projects.
+project. Provider code paths are not yet verified against real APIs: connect
+accounts, run a handover against an explicitly authorized test project, and
+record the result before claiming a provider flow works end to end.
 
 ## Deployment (Vercel)
 
@@ -176,10 +180,12 @@ authorized test projects.
 - **Phase 2:** signed invitation lifecycle, client email OTP identity
   verification, portal, transfer session tasks and progress UI. **Implemented.**
 - **Phase 3:** Vercel OAuth, project discovery, claim generation/expiry,
-  ownership verification against a real test project.
+  ownership verification. **Implemented; needs live verification.**
 - **Phase 4:** GitHub OAuth, permission checks, transfer request, recipient
-  acceptance, destination verification and archive fallback.
-- **Phase 5:** Supabase Management API inspection/validation/preview, guided
-  project transfer, domain instructions and DNS verification.
+  acceptance, destination verification and archive fallback. **Implemented;
+  needs live verification.**
+- **Phase 5:** Supabase Management API token connection, validation/preview,
+  project transfer, domain instructions and DNS TXT verification. **Implemented;
+  needs live verification.**
 - **Phase 6:** comprehensive verification, PDF/JSON reports, security testing,
   delivery packages and production hardening.

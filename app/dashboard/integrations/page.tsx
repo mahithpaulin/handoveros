@@ -1,6 +1,7 @@
 import { Link2, Plug, ShieldCheck, Unplug } from "lucide-react";
 import Link from "next/link";
 
+import { SupabaseTokenForm } from "@/components/integrations/supabase-token-form";
 import { PageHeader } from "@/components/shared/page-header";
 import { ProviderCapabilityCard } from "@/components/transfer/provider-capability-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -135,6 +136,16 @@ export default async function IntegrationsPage({
                   >
                     {status.replaceAll("_", " ")}
                   </span>
+                  {adapter.capabilities.authorization === "api_token" &&
+                  status === "connected" ? (
+                    <form action={disconnectIntegrationAction}>
+                      <input type="hidden" name="provider" value={adapter.provider} />
+                      <Button type="submit" size="sm" variant="ghost">
+                        <Unplug className="size-3.5" />
+                        Remove token
+                      </Button>
+                    </form>
+                  ) : null}
                   {adapter.capabilities.authorization === "oauth" &&
                   platformStatus === "connected" ? (
                     status === "connected" ? (
@@ -207,9 +218,13 @@ export default async function IntegrationsPage({
                   ))}
                 </div>
 
+                {adapter.provider === "supabase" ? (
+                  <SupabaseTokenForm connected={status === "connected"} />
+                ) : null}
+
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {adapter.capabilities.authorization === "api_token"
-                    ? "Supabase uses a scoped Management API token. Token entry and least-privilege guidance are implemented with the Supabase transfer workflow."
+                    ? "Supabase project transfers use the documented Management API. The token must see both the source and destination organization; transfers still require handover approval first."
                     : adapter.capabilities.authorization === "manual"
                       ? "Registrar actions stay manual. HandoverOS only records instructions and verifies DNS evidence."
                       : platformStatus === "connected"

@@ -6,7 +6,7 @@ import {
 } from "@/lib/integrations/base";
 import { PROVIDERS } from "@/lib/integrations/registry";
 
-const REQUIRED_ENV = ["SUPABASE_MANAGEMENT_API_TOKEN"];
+const REQUIRED_ENV = ["PROVIDER_TOKEN_ENCRYPTION_KEY"];
 
 export const supabaseManagementAdapter: IntegrationAdapter = {
   provider: "supabase",

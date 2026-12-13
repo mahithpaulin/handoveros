@@ -18,6 +18,7 @@ const OPERATION_LABELS: Record<string, string> = {
   transfer_project: "Transfer project ownership",
   verify_ownership: "Verify ownership at destination",
   verify_domain: "Verify domain and DNS",
+  archive_fallback: "Create source repository archive",
 };
 
 export function taskOperationLabel(operation: string) {

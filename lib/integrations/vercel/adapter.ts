@@ -6,7 +6,11 @@ import {
 } from "@/lib/integrations/base";
 import { PROVIDERS } from "@/lib/integrations/registry";
 
-const REQUIRED_ENV = ["VERCEL_CLIENT_ID", "VERCEL_CLIENT_SECRET"];
+const REQUIRED_ENV = [
+  "VERCEL_CLIENT_ID",
+  "VERCEL_CLIENT_SECRET",
+  "PROVIDER_TOKEN_ENCRYPTION_KEY",
+];
 
 export const vercelAdapter: IntegrationAdapter = {
   provider: "vercel",

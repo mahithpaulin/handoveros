@@ -3,6 +3,8 @@ import {
   CheckCircle2,
   CircleDashed,
   ExternalLink,
+  FileDown,
+  RefreshCw,
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
@@ -23,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import {
   confirmClientStepAction,
   confirmHandoverReceiptAction,
+  recheckClientStepAction,
   saveDestinationAccountAction,
 } from "@/lib/actions/portal";
 import { requireClient } from "@/lib/auth/require-client";
@@ -121,8 +124,12 @@ export default async function PortalSessionPage({
 
   if (!project) notFound();
 
-  const [{ data: tasks }, { data: accounts }, { data: events }] =
-    await Promise.all([
+  const [
+    { data: tasks },
+    { data: accounts },
+    { data: events },
+    { data: documents },
+  ] = await Promise.all([
       supabase
         .from("transfer_tasks")
         .select("*")
@@ -138,6 +145,11 @@ export default async function PortalSessionPage({
         .eq("handover_session_id", session.id)
         .order("created_at", { ascending: false })
         .limit(15),
+      supabase
+        .from("handover_documents")
+        .select("id, file_name, kind, created_at")
+        .eq("handover_session_id", session.id)
+        .order("created_at", { ascending: false }),
     ]);
 
   const accountByProvider = new Map(
@@ -232,7 +244,11 @@ export default async function PortalSessionPage({
       ) : null}
       {typeof query.step === "string" ? (
         <Alert variant="success">
-          <AlertDescription>Step confirmed. Verification will continue.</AlertDescription>
+          <AlertDescription>
+            {query.step === "recheck"
+              ? "DNS check queued. Refresh in a moment to see the result."
+              : "Step confirmed. Verification will continue."}
+          </AlertDescription>
         </Alert>
       ) : null}
       {statusAlert ? (
@@ -284,13 +300,23 @@ export default async function PortalSessionPage({
                         </a>
                       </Button>
                     ) : null}
-                    <form action={confirmClientStepAction}>
-                      <input type="hidden" name="taskId" value={task.id} />
-                      <Button type="submit" size="sm">
-                        <CheckCircle2 className="size-3.5" />
-                        I completed this step
-                      </Button>
-                    </form>
+                    {task.operation === "verify_domain" ? (
+                      <form action={recheckClientStepAction}>
+                        <input type="hidden" name="taskId" value={task.id} />
+                        <Button type="submit" size="sm">
+                          <RefreshCw className="size-3.5" />
+                          Check DNS again
+                        </Button>
+                      </form>
+                    ) : (
+                      <form action={confirmClientStepAction}>
+                        <input type="hidden" name="taskId" value={task.id} />
+                        <Button type="submit" size="sm">
+                          <CheckCircle2 className="size-3.5" />
+                          I completed this step
+                        </Button>
+                      </form>
+                    )}
                   </div>
                 </div>
               );
@@ -417,6 +443,29 @@ export default async function PortalSessionPage({
               )}
             </CardContent>
           </Card>
+
+          {(documents ?? []).length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm">Handover files</CardTitle>
+                <CardDescription>
+                  Private files shared by the sender. Links expire quickly.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {(documents ?? []).map((document) => (
+                  <a
+                    key={document.id}
+                    href={`/api/documents/${document.id}`}
+                    className="flex items-center justify-between gap-2 rounded-md border border-border/70 px-3 py-2 text-xs hover:bg-muted/40"
+                  >
+                    <span className="truncate">{document.file_name}</span>
+                    <FileDown className="size-3.5 shrink-0 text-muted-foreground" />
+                  </a>
+                ))}
+              </CardContent>
+            </Card>
+          ) : null}
 
           <Card>
             <CardHeader>

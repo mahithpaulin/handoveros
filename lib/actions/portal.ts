@@ -16,7 +16,10 @@ import {
   createServerSupabaseClient,
   hasSupabaseEnv,
 } from "@/lib/supabase/server";
-import { completeAwaitingTask } from "@/lib/transfer-engine/resume";
+import {
+  completeAwaitingTask,
+  retryTransferTask,
+} from "@/lib/transfer-engine/resume";
 import { getSiteUrl } from "@/lib/utils";
 
 export type PortalActionState = {
@@ -336,6 +339,31 @@ export async function confirmClientStepAction(formData: FormData) {
 
   revalidatePath(`/portal/${task.handover_session_id}`);
   redirect(`/portal/${task.handover_session_id}?step=confirmed`);
+}
+
+export async function recheckClientStepAction(formData: FormData) {
+  const { supabase, user } = await getClientUser();
+  if (!user) redirect("/portal/login");
+
+  const taskId = z.string().uuid().safeParse(formData.get("taskId"));
+  if (!taskId.success) redirect("/portal");
+
+  const { data: task } = await supabase
+    .from("transfer_tasks")
+    .select("id, handover_session_id")
+    .eq("id", taskId.data)
+    .maybeSingle();
+
+  if (!task) redirect("/portal");
+
+  try {
+    await retryTransferTask(task.id, { type: "client", id: user.id });
+  } catch {
+    redirect(`/portal/${task.handover_session_id}?error=step_failed`);
+  }
+
+  revalidatePath(`/portal/${task.handover_session_id}`);
+  redirect(`/portal/${task.handover_session_id}?step=recheck`);
 }
 
 export async function confirmHandoverReceiptAction(formData: FormData) {

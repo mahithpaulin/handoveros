@@ -125,11 +125,11 @@ export const PROVIDERS: Record<ProviderKey, ProviderCapabilities> = {
           "Lists integrations, billing dependencies and warnings that can block a project transfer.",
       },
       {
-        id: "initiate_transfer",
-        label: "Initiate project transfer",
-        mode: "manual",
+        id: "transfer_project",
+        label: "Transfer project ownership",
+        mode: "automated",
         description:
-          "Project ownership moves to another organization using provider-supported steps. HandoverOS guides and records the operation and only automates it when a documented API is verified.",
+          "Moves the project to the client's organization with the documented Management API transfer endpoint after handover approval.",
       },
       {
         id: "verify_organization",
@@ -140,7 +140,8 @@ export const PROVIDERS: Record<ProviderKey, ProviderCapabilities> = {
       },
     ],
     notes: [
-      "Management API access requires a personal access token with least privilege.",
+      "The Management API token must access both the source and destination organization.",
+      "Transfers run only after handover approval and a clean transfer preview.",
       "Billing ownership and paid add-ons may need separate action by the client.",
       "Database dumps and storage objects are never deleted during handover.",
     ],

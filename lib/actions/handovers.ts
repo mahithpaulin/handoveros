@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth/require-user";
 import { writeAuditLog, writeTransferEvent } from "@/lib/security/audit";
 import { createInvitationToken } from "@/lib/security/invitation";
 import { startHandover } from "@/lib/transfer-engine/plans";
+import { enqueueTransferTask } from "@/lib/transfer-engine/tasks";
 import {
   completeAwaitingTask,
   retryTransferTask,
@@ -364,4 +365,65 @@ export async function retryTaskAction(formData: FormData) {
 
   revalidatePath(`/dashboard/handovers/${task.handover_session_id}`);
   redirect(`/dashboard/handovers/${task.handover_session_id}`);
+}
+
+
+export async function createSourceArchiveAction(formData: FormData) {
+  const { user, supabase } = await requireUser();
+  const id = idSchema.safeParse(formData.get("sessionId"));
+  if (!id.success) redirect("/dashboard/handovers");
+
+  const { data: session } = await supabase
+    .from("handover_sessions")
+    .select("*")
+    .eq("id", id.data)
+    .eq("developer_id", user.id)
+    .maybeSingle();
+
+  if (!session) redirect("/dashboard/handovers");
+
+  const { data: project } = await supabase
+    .from("projects")
+    .select("*")
+    .eq("id", session.project_id)
+    .maybeSingle();
+
+  if (
+    !project ||
+    project.repository_provider !== "github" ||
+    !project.repo_full_name
+  ) {
+    redirect(`/dashboard/handovers/${id.data}?error=archive_unavailable`);
+  }
+
+  await enqueueTransferTask({
+    handoverSessionId: session.id,
+    provider: "github",
+    operation: "archive_fallback",
+    idempotencyKey: `handover:${session.id}:github:archive:${Date.now()}`,
+    payload: { handoverSessionId: session.id, projectId: project.id },
+    maxAttempts: 2,
+  });
+
+  await Promise.all([
+    writeAuditLog({
+      actorId: user.id,
+      actorType: "developer",
+      action: "github.archive_requested",
+      resourceType: "handover_session",
+      resourceId: session.id,
+    }),
+    writeTransferEvent({
+      handoverSessionId: session.id,
+      projectId: project.id,
+      actorType: "developer",
+      actorId: user.id,
+      eventType: "github.archive_requested",
+      provider: "github",
+      message: "Developer requested a source repository archive.",
+    }),
+  ]);
+
+  revalidatePath(`/dashboard/handovers/${session.id}`);
+  redirect(`/dashboard/handovers/${session.id}?archive=queued`);
 }

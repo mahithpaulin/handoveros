@@ -3,6 +3,8 @@ import {
   Ban,
   CheckCircle2,
   Clock,
+  FileArchive,
+  FileDown,
   Play,
   RefreshCw,
   ShieldCheck,
@@ -25,6 +27,7 @@ import {
   approveHandoverAction,
   cancelHandoverAction,
   confirmStepAction,
+  createSourceArchiveAction,
   retryTaskAction,
   startHandoverAction,
 } from "@/lib/actions/handovers";
@@ -44,6 +47,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   not_approved: "Approve the handover before starting it.",
   step_failed: "Could not confirm that step.",
   retry_failed: "Could not retry that step.",
+  archive_unavailable: "A source archive is only available for configured GitHub repositories.",
 };
 
 function resultString(result: Json | null, key: string) {
@@ -78,8 +82,14 @@ export default async function HandoverDetailPage({
 
   if (!session) notFound();
 
-  const [{ data: project }, { data: client }, { data: tasks }, { data: accounts }, { data: events }] =
-    await Promise.all([
+  const [
+    { data: project },
+    { data: client },
+    { data: tasks },
+    { data: accounts },
+    { data: events },
+    { data: documents },
+  ] = await Promise.all([
       supabase.from("projects").select("*").eq("id", session.project_id).maybeSingle(),
       supabase.from("clients").select("*").eq("id", session.client_id).maybeSingle(),
       supabase
@@ -97,6 +107,11 @@ export default async function HandoverDetailPage({
         .eq("handover_session_id", session.id)
         .order("created_at", { ascending: false })
         .limit(30),
+      supabase
+        .from("handover_documents")
+        .select("id, file_name, kind, created_at")
+        .eq("handover_session_id", session.id)
+        .order("created_at", { ascending: false }),
     ]);
 
   if (!project) notFound();
@@ -206,6 +221,15 @@ export default async function HandoverDetailPage({
         </Alert>
       ) : null}
 
+      {query.archive === "queued" ? (
+        <Alert variant="info">
+          <AlertDescription>
+            The repository archive was queued. It will appear under documents
+            when the worker finishes.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-1">
           <Card>
@@ -259,6 +283,53 @@ export default async function HandoverDetailPage({
               )}
             </CardContent>
           </Card>
+
+          {project.repository_provider === "github" &&
+          project.repo_full_name &&
+          !isClosed ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm">Source archive fallback</CardTitle>
+                <CardDescription>
+                  Download a ZIP snapshot of {project.repo_full_name} without
+                  changing repository ownership. The source repository is never
+                  deleted.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form action={createSourceArchiveAction}>
+                  <input type="hidden" name="sessionId" value={session.id} />
+                  <Button type="submit" size="sm" variant="outline">
+                    <FileArchive className="size-3.5" />
+                    Create repository archive
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {(documents ?? []).length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm">Documents</CardTitle>
+                <CardDescription>
+                  Private handover files, delivered through short-lived links.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {(documents ?? []).map((document) => (
+                  <a
+                    key={document.id}
+                    href={`/api/documents/${document.id}`}
+                    className="flex items-center justify-between gap-2 rounded-md border border-border/70 px-3 py-2 text-xs hover:bg-muted/40"
+                  >
+                    <span className="truncate">{document.file_name}</span>
+                    <FileDown className="size-3.5 shrink-0 text-muted-foreground" />
+                  </a>
+                ))}
+              </CardContent>
+            </Card>
+          ) : null}
 
           {!isClosed ? (
             <Card>
@@ -336,11 +407,23 @@ export default async function HandoverDetailPage({
                             </Button>
                           ) : null}
                           {task.status === "awaiting_client" && !isClosed ? (
-                            <form action={confirmStepAction}>
+                            <form
+                              action={
+                                task.operation === "verify_domain"
+                                  ? retryTaskAction
+                                  : confirmStepAction
+                              }
+                            >
                               <input type="hidden" name="taskId" value={task.id} />
                               <Button type="submit" size="sm">
-                                <CheckCircle2 className="size-3.5" />
-                                Mark external step complete
+                                {task.operation === "verify_domain" ? (
+                                  <RefreshCw className="size-3.5" />
+                                ) : (
+                                  <CheckCircle2 className="size-3.5" />
+                                )}
+                                {task.operation === "verify_domain"
+                                  ? "Check DNS again"
+                                  : "Mark external step complete"}
                               </Button>
                             </form>
                           ) : null}
