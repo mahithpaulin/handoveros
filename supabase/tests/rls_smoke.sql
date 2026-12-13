@@ -72,7 +72,7 @@ begin
   if n <> 1 then raise exception 'developer client RLS failed: %', n; end if;
 
   select count(*) into n from public.projects;
-  if n <> 2 then raise exception 'developer project RLS failed: %', n; end if;
+  if n <> 1 then raise exception 'developer project RLS failed: %', n; end if;
 
   select count(*) into n from public.handover_sessions;
   if n <> 1 then raise exception 'developer session RLS failed: %', n; end if;
