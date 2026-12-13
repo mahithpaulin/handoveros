@@ -41,6 +41,13 @@ jobs:
           docker exec -i "$container" \
             psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
             < supabase/tests/schema_smoke.sql
+      - name: RLS and RPC smoke tests
+        run: |
+          container="$(docker ps --filter "name=supabase_db_" --format "{{.Names}}" | head -n 1)"
+          test -n "$container"
+          docker exec -i "$container" \
+            psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            < supabase/tests/rls_smoke.sql
       - name: Stop local Supabase
         if: always()
         run: npx --yes supabase@latest stop --no-backup
