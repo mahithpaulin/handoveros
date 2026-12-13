@@ -5,6 +5,8 @@ import {
   Clock,
   FileArchive,
   FileDown,
+  FileText,
+  Package,
   Play,
   RefreshCw,
   ShieldCheck,
@@ -307,6 +309,36 @@ export default async function HandoverDetailPage({
               </CardContent>
             </Card>
           ) : null}
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm">Reports & delivery</CardTitle>
+              <CardDescription>
+                Generated from current handover records. PDF includes every
+                verification check and limitation.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-2">
+              <Button asChild size="sm" variant="outline">
+                <a href={`/api/handovers/${session.id}/report?format=pdf`}>
+                  <FileText className="size-3.5" />
+                  Download PDF report
+                </a>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <a href={`/api/handovers/${session.id}/report?format=json`}>
+                  <FileDown className="size-3.5" />
+                  Download JSON report
+                </a>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <a href={`/api/handovers/${session.id}/package`}>
+                  <Package className="size-3.5" />
+                  Download delivery package
+                </a>
+              </Button>
+            </CardContent>
+          </Card>
 
           {(documents ?? []).length > 0 ? (
             <Card>

@@ -4,6 +4,8 @@ import {
   CircleDashed,
   ExternalLink,
   FileDown,
+  FileText,
+  Package,
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
@@ -441,6 +443,36 @@ export default async function PortalSessionPage({
                   ))}
                 </ul>
               )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm">Reports & delivery</CardTitle>
+              <CardDescription>
+                Download the current handover record or a ZIP with the report and
+                shared files.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-2">
+              <Button asChild size="sm" variant="outline">
+                <a href={`/api/handovers/${session.id}/report?format=pdf`}>
+                  <FileText className="size-3.5" />
+                  Download PDF report
+                </a>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <a href={`/api/handovers/${session.id}/report?format=json`}>
+                  <FileDown className="size-3.5" />
+                  Download JSON report
+                </a>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <a href={`/api/handovers/${session.id}/package`}>
+                  <Package className="size-3.5" />
+                  Download delivery package
+                </a>
+              </Button>
             </CardContent>
           </Card>
 
