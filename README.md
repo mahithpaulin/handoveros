@@ -6,9 +6,9 @@ HandoverOS lets a developer register a website, manage the client receiving it,
 and hand over Vercel, GitHub, Supabase and domain ownership through one guided
 client portal with verified outcomes and an audit trail.
 
-**This repository implements Phases 1-5** (foundation, invitations, client
-portal, provider connections and transfers) and prepares Phase 6 (reports and
-hardening). Provider code paths are complete, but no live provider transfer has
+**This repository implements Phases 1-6** (foundation, invitations, client
+portal, provider connections and transfers, verification reports and delivery
+packages). Provider code paths are complete, but no live provider transfer has
 been verified yet because this deployment has no provider credentials. Do not
 claim a live transfer until it is run against an authorized test project.
 
@@ -25,7 +25,8 @@ claim a live transfer until it is run against an authorized test project.
 | GitHub OAuth + repository transfer flow | Implemented (not live-verified) |
 | Supabase Management API + project transfer | Implemented (not live-verified) |
 | Domain DNS TXT verification + manual registrar guidance | Implemented (not live-verified) |
-| Verification engine + handover reports | Phase 6 (readiness checks implemented) |
+| Verification engine, PDF/JSON reports and ZIP delivery | Implemented (unit-tested) |
+| Security scanning (CodeQL) and dependency updates | Enabled on GitHub Actions |
 | Database-backed transfer queue + retry worker | Implemented |
 
 Every adapter explicitly labels each operation as **Automated**, **Approval
@@ -156,10 +157,20 @@ Do not use in-memory background jobs.
 ```bash
 npm run typecheck
 npm run lint
+npm test
 npm run build
 ```
 
-Phases 1-5 have been verified by typecheck, lint and a production build. Live
+`npm test` runs the delivery and report unit tests through `tsx`. The GitHub
+Actions CI workflow runs typecheck, lint, tests and a production build on every
+push; the Security workflow runs CodeQL weekly and on pull requests. Local
+builds are optional, which keeps phone-class development machines free for
+editing. Reports and delivery packages are available at
+`/api/handovers/{id}/report?format=json|pdf` and
+`/api/handovers/{id}/package`.
+
+Phases 1-6 have been verified by typecheck, lint, unit tests and a production
+build in GitHub Actions. Live
 Supabase auth, database migrations and email delivery require a configured
 project. Provider code paths are not yet verified against real APIs: connect
 accounts, run a handover against an explicitly authorized test project, and
@@ -187,5 +198,6 @@ record the result before claiming a provider flow works end to end.
 - **Phase 5:** Supabase Management API token connection, validation/preview,
   project transfer, domain instructions and DNS TXT verification. **Implemented;
   needs live verification.**
-- **Phase 6:** comprehensive verification, PDF/JSON reports, security testing,
-  delivery packages and production hardening.
+- **Phase 6:** comprehensive verification, PDF/JSON reports, ZIP delivery,
+  unit tests, CodeQL security scanning, Dependabot and production security
+  headers. **Implemented; live provider verification still required.**
