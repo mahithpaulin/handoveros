@@ -30,3 +30,23 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Start production server
+        run: |
+          npm run start -- -p 3000 > /tmp/next.log 2>&1 &
+          echo $! > /tmp/next.pid
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/ >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+      - name: Smoke test routes
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/portal/login)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/dashboard)" = "307"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/health)" = "503"
+      - name: Show server log on failure
+        if: failure()
+        run: cat /tmp/next.log
+      - name: Stop server
+        if: always()
+        run: kill "$(cat /tmp/next.pid)" || true
