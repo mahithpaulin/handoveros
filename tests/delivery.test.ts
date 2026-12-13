@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
 import { buildPdf } from "../lib/delivery/pdf";
@@ -57,4 +60,31 @@ test("buildPdf escapes parentheses in text", () => {
   const text = decoder.decode(pdf);
   assert.ok(text.includes("\\(draft\\)"));
   assert.ok(text.includes("\\(manual\\)"));
+});
+
+test("writes archive fixtures for external format validation", () => {
+  const zipPath = join(tmpdir(), "handover-test.zip");
+  const pdfPath = join(tmpdir(), "handover-test.pdf");
+
+  writeFileSync(
+    zipPath,
+    Buffer.from(
+      buildZip([
+        { name: "report.json", data: new TextEncoder().encode('{"ok":true}') },
+        { name: "README.txt", data: new TextEncoder().encode("handover") },
+      ]),
+    ),
+  );
+  writeFileSync(
+    pdfPath,
+    Buffer.from(
+      buildPdf("Handover report: fixture", [
+        "Status: completed",
+        "This fixture is validated with qpdf.",
+      ]),
+    ),
+  );
+
+  assert.ok(zipPath.endsWith("handover-test.zip"));
+  assert.ok(pdfPath.endsWith("handover-test.pdf"));
 });

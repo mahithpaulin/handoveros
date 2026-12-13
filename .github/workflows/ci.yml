@@ -29,6 +29,12 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - name: Validate ZIP and PDF with external parsers
+        run: |
+          unzip -t /tmp/handover-test.zip
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qpdf
+          qpdf --check /tmp/handover-test.pdf
       - run: npm run build
       - name: Start production server
         run: |
