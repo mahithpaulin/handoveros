@@ -22,6 +22,6 @@ export const vercelAdapter: IntegrationAdapter = {
   },
 };
 
-// Phase 3 implements project listing, transfer claim preparation and ownership
-// verification using documented Vercel REST endpoints. No call is made while
-// authorization is absent.
+// Project listing, transfer claim preparation and ownership verification use
+// documented Vercel REST endpoints. No call is made while authorization is
+// absent.

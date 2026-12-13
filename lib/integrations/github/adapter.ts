@@ -22,6 +22,6 @@ export const githubAdapter: IntegrationAdapter = {
   },
 };
 
-// Phase 4 implements repository discovery, permission validation, transfer
-// requests, destination verification and ZIP archive fallback using documented
-// GitHub REST endpoints. No call is made while authorization is absent.
+// Repository discovery, permission validation, transfer requests, destination
+// verification and ZIP archive fallback use documented GitHub REST endpoints.
+// No call is made while authorization is absent.
