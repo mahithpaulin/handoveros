@@ -1,0 +1,46 @@
+name: Database
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/database.yml"
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/database.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: database-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Initialize Supabase
+        run: npx --yes supabase@latest init --force
+      - name: Start local Supabase
+        run: npx --yes supabase@latest start
+      - name: Apply migrations from scratch
+        run: npx --yes supabase@latest db reset
+      - name: Schema smoke tests
+        run: |
+          container="$(docker ps --filter "name=supabase_db_" --format "{{.Names}}" | head -n 1)"
+          test -n "$container"
+          docker exec -i "$container" \
+            psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            < supabase/tests/schema_smoke.sql
+      - name: Stop local Supabase
+        if: always()
+        run: npx --yes supabase@latest stop --no-backup
