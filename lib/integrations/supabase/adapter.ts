@@ -18,7 +18,5 @@ export const supabaseManagementAdapter: IntegrationAdapter = {
   },
 };
 
-// Phase 5 implements project inspection, destination validation, transfer
-// preview and post-transfer verification through the documented Supabase
-// Management API. Project ownership moves are only automated where a documented
-// endpoint exists; otherwise the workflow is explicitly marked manual.
+// Project inspection, destination validation, transfer preview, transfer and
+// post-transfer verification use the documented Supabase Management API.

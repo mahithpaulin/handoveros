@@ -162,10 +162,12 @@ npm run build
 ```
 
 `npm test` runs the delivery and report unit tests through `tsx`. The GitHub
-Actions CI workflow runs typecheck, lint, tests and a production build on every
-push; the Security workflow runs CodeQL weekly and on pull requests. Local
-builds are optional, which keeps phone-class development machines free for
-editing. Reports and delivery packages are available at
+Actions CI workflow runs typecheck, lint, unit tests, external ZIP/PDF parser
+checks, a production build and production route smoke tests on every push. The
+Database workflow boots local Supabase, applies every migration from scratch and
+runs schema, RLS and RPC tests. The Security workflow runs CodeQL weekly and on
+pull requests. Local builds are optional, which keeps phone-class development
+machines free for editing. Reports and delivery packages are available at
 `/api/handovers/{id}/report?format=json|pdf` and
 `/api/handovers/{id}/package`.
 

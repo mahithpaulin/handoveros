@@ -15,5 +15,5 @@ export const domainAdapter: IntegrationAdapter = {
   },
 };
 
-// Phase 5 implements registrar-specific instructions and DNS verification.
-// Registrar ownership transfer is manual by design.
+// DNS control verification is implemented. Registrar ownership transfer is
+// manual by design.
