@@ -6,9 +6,9 @@ HandoverOS lets a developer register a website, manage the client receiving it,
 and — in later phases — hand over Vercel, GitHub, Supabase and domain ownership
 through one guided client portal with verified outcomes and an audit trail.
 
-**This repository currently implements Phase 1** (foundation) and prepares the
-Phase 2-6 architecture. It does not claim any provider transfer is implemented
-until its adapter is enabled and verified.
+**This repository currently implements Phases 1-2** (foundation, invitations and
+the client portal) and prepares the Phase 3-6 architecture. It does not claim
+any provider transfer is implemented until its adapter is enabled and verified.
 
 ## Current status
 
@@ -18,7 +18,7 @@ until its adapter is enabled and verified.
 | Supabase auth (email/password, email confirmation, session refresh) | Implemented |
 | Database migrations, RLS, audit schema, storage bucket | Implemented |
 | Developer dashboard: overview, profile, clients, projects | Implemented |
-| Client portal + secure invitations | Phase 2 (schema and crypto helpers ready) |
+| Client portal + secure invitations | Implemented (needs live Supabase verification) |
 | Vercel adapter | Phase 3 (contracts and capability matrix only) |
 | GitHub adapter | Phase 4 (contracts and capability matrix only) |
 | Supabase Management + domain adapters | Phase 5 (contracts only) |
@@ -155,10 +155,11 @@ npm run lint
 npm run build
 ```
 
-Phase 1 has been verified by typecheck and a production build. Provider
-integrations and transfer flows are tested with mocked APIs before any real
-transfer, and real transfers are only run on explicitly authorized test
-projects.
+Phases 1-2 have been verified by typecheck, lint and a production build. Live
+Supabase auth, database migrations and email delivery require a configured
+project. Provider integrations and transfer flows are tested with mocked APIs
+before any real transfer, and real transfers are only run on explicitly
+authorized test projects.
 
 ## Deployment (Vercel)
 
@@ -173,7 +174,7 @@ projects.
 ## Roadmap
 
 - **Phase 2:** signed invitation lifecycle, client email OTP identity
-  verification, portal, transfer session tasks and progress UI.
+  verification, portal, transfer session tasks and progress UI. **Implemented.**
 - **Phase 3:** Vercel OAuth, project discovery, claim generation/expiry,
   ownership verification against a real test project.
 - **Phase 4:** GitHub OAuth, permission checks, transfer request, recipient

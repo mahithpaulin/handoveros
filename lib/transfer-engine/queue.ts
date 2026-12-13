@@ -3,10 +3,25 @@ import "server-only";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { safeErrorMessage } from "@/lib/security/redact";
 import { nextRetryDelaySeconds } from "@/lib/transfer-engine/states";
+import { enqueueNextTask } from "@/lib/transfer-engine/plans";
+import { refreshSessionProgress } from "@/lib/transfer-engine/progress";
+import { enqueueTransferTask } from "@/lib/transfer-engine/tasks";
 import type { Json, Tables } from "@/types/database";
 import type { ProviderKey } from "@/types/transfers";
 
-export type TaskHandler = (task: Tables<"transfer_tasks">) => Promise<Json>;
+export { enqueueTransferTask };
+
+export type TaskOutcome =
+  | { status: "completed"; result: Json }
+  | {
+      status: "awaiting_client";
+      result: Json;
+      instructions?: string;
+    };
+
+export type TaskHandler = (
+  task: Tables<"transfer_tasks">,
+) => Promise<TaskOutcome>;
 
 const handlers = new Map<string, TaskHandler>();
 
@@ -14,36 +29,8 @@ export function registerTaskHandler(provider: ProviderKey | "system", operation:
   handlers.set(`${provider}:${operation}`, handler);
 }
 
-export async function enqueueTransferTask(input: {
-  handoverSessionId: string;
-  provider: ProviderKey | "system";
-  operation: string;
-  idempotencyKey: string;
-  payload?: Json;
-  maxAttempts?: number;
-}) {
-  const admin = createAdminSupabaseClient();
-  const { data, error } = await admin
-    .from("transfer_tasks")
-    .insert({
-      handover_session_id: input.handoverSessionId,
-      provider: input.provider,
-      operation: input.operation,
-      status: "prepared",
-      idempotency_key: input.idempotencyKey,
-      payload: input.payload ?? {},
-      max_attempts: input.maxAttempts ?? 3,
-      scheduled_at: new Date().toISOString(),
-    })
-    .select("*")
-    .single();
-
-  if (error) {
-    if (error.code === "23505") return null;
-    throw new Error(`Could not enqueue transfer task: ${error.message}`);
-  }
-
-  return data;
+export function hasTaskHandler(provider: ProviderKey | "system", operation: string) {
+  return handlers.has(`${provider}:${operation}`);
 }
 
 export async function markTaskAwaitingClient(
@@ -161,15 +148,28 @@ export async function processClaimedTask(task: Tables<"transfer_tasks">) {
       ),
       false,
     );
+    await refreshSessionProgress(task.handover_session_id);
     return;
   }
 
   try {
-    const result = await handler(task);
-    await markTaskCompleted(task.id, result);
+    const outcome = await handler(task);
+
+    if (outcome.status === "awaiting_client") {
+      await markTaskAwaitingClient(
+        task.id,
+        outcome.result,
+        outcome.instructions,
+      );
+    } else {
+      await markTaskCompleted(task.id, outcome.result);
+      await enqueueNextTask(task);
+    }
   } catch (error) {
     await markTaskFailed(task.id, error, true);
   }
+
+  await refreshSessionProgress(task.handover_session_id);
 }
 
 export async function claimAndProcessTasks(limit = 5) {

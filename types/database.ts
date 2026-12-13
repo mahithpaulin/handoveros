@@ -189,6 +189,8 @@ export interface Database {
           client_verified_at: string | null;
           approved_at: string | null;
           completed_at: string | null;
+          receipt_confirmed_at: string | null;
+          cancelled_at: string | null;
         } & Timestamps;
         Insert: {
           id?: string;
@@ -203,6 +205,8 @@ export interface Database {
           client_verified_at?: string | null;
           approved_at?: string | null;
           completed_at?: string | null;
+          receipt_confirmed_at?: string | null;
+          cancelled_at?: string | null;
         } & Partial<Timestamps>;
         Update: {
           status?: string;
@@ -213,6 +217,39 @@ export interface Database {
           client_verified_at?: string | null;
           approved_at?: string | null;
           completed_at?: string | null;
+          receipt_confirmed_at?: string | null;
+          cancelled_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      handover_accounts: {
+        Row: {
+          id: string;
+          handover_session_id: string;
+          provider: "vercel" | "github" | "supabase" | "domain";
+          account_identifier: string;
+          account_label: string | null;
+          verification_method: string | null;
+          verified_at: string | null;
+          metadata: Json;
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          handover_session_id: string;
+          provider: "vercel" | "github" | "supabase" | "domain";
+          account_identifier: string;
+          account_label?: string | null;
+          verification_method?: string | null;
+          verified_at?: string | null;
+          metadata?: Json;
+        } & Partial<Timestamps>;
+        Update: {
+          account_identifier?: string;
+          account_label?: string | null;
+          verification_method?: string | null;
+          verified_at?: string | null;
+          metadata?: Json;
           updated_at?: string;
         };
         Relationships: [];
@@ -404,6 +441,14 @@ export interface Database {
           p_limit: number;
           p_window_seconds: number;
         };
+        Returns: boolean;
+      };
+      approve_handover: {
+        Args: { p_session_id: string };
+        Returns: boolean;
+      };
+      confirm_handover_receipt: {
+        Args: { p_session_id: string };
         Returns: boolean;
       };
     };

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { safeEqual } from "@/lib/security/crypto";
 import { createAdminSupabaseClient, hasAdminEnv } from "@/lib/supabase/admin";
+import "@/lib/transfer-engine/handlers";
 import { claimAndProcessTasks } from "@/lib/transfer-engine/queue";
 
 export const dynamic = "force-dynamic";

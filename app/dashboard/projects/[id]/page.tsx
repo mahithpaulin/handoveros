@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { StartHandoverForm } from "@/components/handover/start-handover-form";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ProviderCapabilityCard } from "@/components/transfer/provider-capability-card";
@@ -77,6 +78,17 @@ export default async function ProjectDetailPage({
 
   const readiness = evaluateProjectReadiness(project, client ?? null);
   const attention = readiness.filter((check) => check.status !== "passed");
+  const activeHandover = (handovers ?? []).find(
+    (handover) => !["completed", "cancelled"].includes(handover.status),
+  );
+  const handoverDisabledReason =
+    project.status === "archived"
+      ? "Restore the project before starting a handover."
+      : project.status === "transferred"
+        ? "This project has already been transferred."
+        : !client
+          ? "Link a client to the project first."
+          : undefined;
 
   const providers: ProviderKey[] = [];
   if (project.hosting_provider === "vercel") providers.push("vercel");
@@ -220,33 +232,44 @@ export default async function ProjectDetailPage({
                   : "No handover started"}
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
-              {(handovers ?? []).length === 0 ? (
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  A handover starts with a secure client invitation. Client
-                  invitations are enabled in the next phase; all provider details
-                  above are already saved.
-                </p>
+            <CardContent className="space-y-4">
+              {activeHandover ? (
+                <div className="space-y-2 rounded-lg border border-border/80 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium">Active handover</p>
+                    <StatusBadge status={activeHandover.status} />
+                  </div>
+                  <Button asChild size="sm" variant="outline" className="w-full">
+                    <Link href={`/dashboard/handovers/${activeHandover.id}`}>
+                      Open handover
+                    </Link>
+                  </Button>
+                </div>
               ) : (
-                <ul className="space-y-2">
+                <StartHandoverForm
+                  projectId={project.id}
+                  disabledReason={handoverDisabledReason}
+                />
+              )}
+
+              {(handovers ?? []).length > 0 ? (
+                <ul className="space-y-2 border-t border-border/70 pt-3">
                   {(handovers ?? []).map((handover) => (
                     <li
                       key={handover.id}
                       className="flex items-center justify-between gap-2"
                     >
-                      <div>
-                        <p className="text-xs font-medium">
-                          {formatDate(handover.created_at)}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          Expires {formatDate(handover.token_expires_at)}
-                        </p>
-                      </div>
+                      <Link
+                        href={`/dashboard/handovers/${handover.id}`}
+                        className="text-xs hover:underline"
+                      >
+                        {formatDate(handover.created_at)}
+                      </Link>
                       <StatusBadge status={handover.status} />
                     </li>
                   ))}
                 </ul>
-              )}
+              ) : null}
             </CardContent>
           </Card>
         </div>
@@ -286,8 +309,8 @@ export default async function ProjectDetailPage({
                   <AlertDescription>
                     {attention.length} item
                     {attention.length === 1 ? "" : "s"} need attention before a
-                    clean handover. You can still prepare the invitation once
-                    invitations are enabled.
+                    clean handover. You can still invite the client; missing
+                    provider configuration becomes a blocked transfer step.
                   </AlertDescription>
                 </Alert>
               ) : (

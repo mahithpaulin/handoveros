@@ -34,6 +34,8 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
   const isDashboard = pathname.startsWith("/dashboard");
+  const isPortal =
+    pathname.startsWith("/portal") && pathname !== "/portal/login";
   const isAuthPage = pathname === "/login" || pathname === "/signup";
 
   if (isDashboard && !user) {
@@ -41,6 +43,13 @@ export async function updateSession(request: NextRequest) {
     redirectUrl.pathname = "/login";
     redirectUrl.search = "";
     redirectUrl.searchParams.set("next", pathname);
+    return NextResponse.redirect(redirectUrl);
+  }
+
+  if (isPortal && !user) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/portal/login";
+    redirectUrl.search = "";
     return NextResponse.redirect(redirectUrl);
   }
 

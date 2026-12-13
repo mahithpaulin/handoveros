@@ -41,6 +41,8 @@ export type HandoverSessionStatus =
   | "client_verified"
   | "approved"
   | "in_progress"
+  | "verifying"
+  | "needs_attention"
   | "completed"
   | "cancelled";
 

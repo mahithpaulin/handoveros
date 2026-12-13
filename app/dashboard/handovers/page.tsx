@@ -81,7 +81,7 @@ export default async function HandoversPage() {
         <EmptyState
           icon={<ArrowLeftRight />}
           title="No handovers yet"
-          description="A handover begins from a registered project with a linked client. Secure client invitations will appear here as soon as the first session is created."
+          description="A handover begins from a registered project with a linked client. Create an invitation from the project page to start the client verification flow."
           action={
             <Button asChild size="sm">
               <Link href="/dashboard/projects">Open projects</Link>
@@ -105,7 +105,7 @@ export default async function HandoversPage() {
                 <TableRow key={session.id}>
                   <TableCell>
                     <Link
-                      href={`/dashboard/projects/${session.project_id}`}
+                      href={`/dashboard/handovers/${session.id}`}
                       className="text-sm font-medium hover:underline"
                     >
                       {projectNames.get(session.project_id) ?? "Project"}

@@ -40,3 +40,17 @@ export function initials(name: string | null | undefined, email?: string | null)
 export function truncate(value: string, max = 48) {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 }
+
+export function getSiteUrl() {
+  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(
+    /\/+$/,
+    "",
+  );
+}
+
+export function maskEmail(value: string) {
+  const [local, domain] = value.split("@");
+  if (!local || !domain) return value;
+  const visible = local.slice(0, 2);
+  return `${visible}${"•".repeat(Math.max(local.length - 2, 2))}@${domain}`;
+}

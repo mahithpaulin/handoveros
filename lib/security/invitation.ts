@@ -50,8 +50,15 @@ export function verifyInvitationToken(token: string) {
   const [encodedSessionId, nonce, signature] = parts;
   if (!encodedSessionId || !nonce || !signature) return null;
 
+  let secret: string;
+  try {
+    secret = getSigningSecret();
+  } catch {
+    return null;
+  }
+
   const payload = `${encodedSessionId}.${nonce}`;
-  const expected = hmacSha256(getSigningSecret(), payload);
+  const expected = hmacSha256(secret, payload);
   if (!safeEqual(signature, expected)) return null;
 
   const sessionId = Buffer.from(encodedSessionId, "base64url").toString("utf8");
