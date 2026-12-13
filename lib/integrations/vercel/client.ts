@@ -151,6 +151,27 @@ export async function listVercelProjects(
   return Array.isArray(payload) ? payload : (payload.projects ?? []);
 }
 
+export async function hasVercelProjectAccess(
+  accessToken: string,
+  teams?: VercelTeam[],
+) {
+  const resolvedTeams =
+    teams ?? (await listVercelTeams(accessToken).catch(() => []));
+  const attempts = [
+    listVercelProjects(accessToken),
+    ...resolvedTeams
+      .slice(0, 10)
+      .map((team) => listVercelProjects(accessToken, team.id)),
+  ];
+  const results = await Promise.allSettled(attempts);
+  return !results.every(
+    (result) =>
+      result.status === "rejected" &&
+      result.reason instanceof VercelApiError &&
+      [401, 403].includes(result.reason.status),
+  );
+}
+
 export async function getVercelProject(
   accessToken: string,
   idOrName: string,

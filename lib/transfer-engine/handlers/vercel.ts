@@ -57,10 +57,13 @@ registerTaskHandler("vercel", "prepare_claim", async (task) => {
     teamId: project.vercel_team_id,
   });
 
-  if (resolved.teamId && resolved.teamId !== project.vercel_team_id) {
+  if (resolved.teamId !== project.vercel_team_id) {
     await admin
       .from("projects")
-      .update({ vercel_team_id: resolved.teamId, updated_at: new Date().toISOString() })
+      .update({
+        vercel_team_id: resolved.teamId,
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", project.id);
   }
 

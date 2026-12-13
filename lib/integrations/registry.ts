@@ -40,7 +40,7 @@ export const PROVIDERS: Record<ProviderKey, ProviderCapabilities> = {
       },
     ],
     notes: [
-      "Requires a Vercel OAuth connection owned by the developer.",
+      "Requires a Vercel connection owned by the developer. OAuth project permissions are in private beta, so an encrypted access-token connection is the reliable fallback.",
       "Claim links expire; expired claims must be regenerated.",
       "A Vercel claim being accepted is not proof of transfer until ownership verification passes.",
     ],

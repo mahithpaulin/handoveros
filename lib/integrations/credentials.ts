@@ -13,6 +13,8 @@ export type VercelCredentials = {
   token_type?: string;
   scope?: string;
   user_id?: string;
+  username?: string;
+  auth_method?: "oauth" | "access_token";
 };
 
 export type GithubCredentials = {

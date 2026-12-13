@@ -21,7 +21,7 @@ claim a live transfer until it is run against an authorized test project.
 | Database migrations, RLS, audit schema, storage bucket | Implemented |
 | Developer dashboard: overview, profile, clients, projects | Implemented |
 | Client portal + secure invitations | Implemented (needs live Supabase verification) |
-| Vercel OAuth + ownership claim flow | Implemented (not live-verified) |
+| Vercel OAuth/access token + ownership claim flow | Implemented (not live-verified) |
 | GitHub OAuth + repository transfer flow | Implemented (not live-verified) |
 | Supabase Management API + project transfer | Implemented (not live-verified) |
 | Domain DNS TXT verification + manual registrar guidance | Implemented (not live-verified) |
@@ -85,12 +85,14 @@ openssl rand -base64 32   # CRON_SECRET
 | `INVITATION_SIGNING_SECRET` | Yes | HMAC key for signed invitation tokens |
 | `PROVIDER_TOKEN_ENCRYPTION_KEY` | Yes | AES-256-GCM key for provider credentials |
 | `CRON_SECRET` | Worker | Bearer secret for `/api/jobs/tick` |
-| `VERCEL_CLIENT_ID/SECRET` | Vercel | Vercel OAuth app |
+| `VERCEL_CLIENT_ID/SECRET` | Optional | Vercel OAuth app; project permissions are private beta |
 | `GITHUB_CLIENT_ID/SECRET` | GitHub | GitHub OAuth app |
 
 Supabase uses a per-developer Management API token entered in
 `/dashboard/integrations`; it is encrypted with `PROVIDER_TOKEN_ENCRYPTION_KEY`
-and never displayed again. Never expose the service-role key, provider tokens or
+and never displayed again. Vercel supports the same access-token fallback because
+OAuth project permissions are still private beta; the token needs access to the
+project's account or team. Never expose the service-role key, provider tokens or
 encryption keys to the browser. None use the `NEXT_PUBLIC_` prefix.
 
 ## Architecture
@@ -147,7 +149,7 @@ Do not use in-memory background jobs.
 
 | Provider | Authorization | Automated | Approval required | Manual |
 | --- | --- | --- | --- | --- |
-| Vercel | OAuth | Discover projects, verify ownership | Create transfer claim | Client accepts claim in Vercel |
+| Vercel | OAuth or access token | Discover projects, verify ownership | Create transfer claim | Client accepts claim in Vercel |
 | GitHub | OAuth | Discover repo, validate permissions, verify destination, ZIP fallback | Initiate transfer | Recipient accepts transfer |
 | Supabase | Management API token | Validate organization, preview dependencies, transfer project, verify organization | Handover approval before transfer | Billing/add-on changes and paid-plan decisions |
 | Domain | Manual | Record registrar, verify DNS/HTTP | — | Registrar transfer and auth code |
@@ -178,22 +180,32 @@ project. Provider code paths are not yet verified against real APIs: connect
 accounts, run a handover against an explicitly authorized test project, and
 record the result before claiming a provider flow works end to end.
 
+Vercel OAuth only returns identity scopes by default; project API permissions
+remain in private beta. If an OAuth connection cannot list projects, connect
+Vercel with an access token from `vercel.com/account/tokens` instead. OAuth
+callbacks that cannot access projects fail with a clear message rather than
+appearing connected.
+
 ## Deployment (Vercel)
 
 1. Push this repository to GitHub.
 2. Import it in Vercel.
-3. Add every environment variable from `.env.example`.
+3. Add every required environment variable from `.env.example`.
 4. Set `NEXT_PUBLIC_SITE_URL` to the production origin.
-5. Add the production callback URLs to Supabase Auth:
+5. For Vercel handovers, either configure the OAuth app (if project permissions
+   are enabled for it) or connect with a Vercel access token in
+   `/dashboard/integrations`.
+6. Add the production callback URLs to Supabase Auth:
    `https://YOUR_DOMAIN/auth/callback`.
-6. Deploy. Check `/api/health` returns `200` before inviting clients.
+7. Deploy. Check `/api/health` returns `200` before inviting clients.
 
 ## Roadmap
 
 - **Phase 2:** signed invitation lifecycle, client email OTP identity
   verification, portal, transfer session tasks and progress UI. **Implemented.**
-- **Phase 3:** Vercel OAuth, project discovery, claim generation/expiry,
-  ownership verification. **Implemented; needs live verification.**
+- **Phase 3:** Vercel OAuth/access-token connection, project discovery, claim
+  generation/expiry, ownership verification. **Implemented; needs live
+  verification.**
 - **Phase 4:** GitHub OAuth, permission checks, transfer request, recipient
   acceptance, destination verification and archive fallback. **Implemented;
   needs live verification.**

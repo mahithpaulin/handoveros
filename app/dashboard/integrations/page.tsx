@@ -2,6 +2,7 @@ import { Link2, Plug, ShieldCheck, Unplug } from "lucide-react";
 import Link from "next/link";
 
 import { SupabaseTokenForm } from "@/components/integrations/supabase-token-form";
+import { VercelTokenForm } from "@/components/integrations/vercel-token-form";
 import { PageHeader } from "@/components/shared/page-header";
 import { ProviderCapabilityCard } from "@/components/transfer/provider-capability-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -30,6 +31,7 @@ const PAGE_MESSAGES: Record<string, { variant: "success" | "destructive"; text: 
   oauth_denied: { variant: "destructive", text: "Authorization was cancelled or denied." },
   oauth_invalid_callback: { variant: "destructive", text: "The provider returned an incomplete authorization response." },
   oauth_session_lost: { variant: "destructive", text: "Your session expired during authorization. Sign in and reconnect." },
+  vercel_permissions: { variant: "destructive", text: "Vercel authorized sign-in but withheld project permissions because that feature is still private beta. Connect with an access token instead." },
   provider_not_configured: { variant: "destructive", text: "Provider credentials are not configured on this deployment." },
   disconnected: { variant: "success", text: "Integration disconnected and stored credentials deleted." },
   connected: { variant: "success", text: "Integration connected. Credentials are encrypted server-side." },
@@ -47,7 +49,7 @@ export default async function IntegrationsPage({
   const { data: integrations, error } = await supabase
     .from("integrations")
     .select(
-      "id, provider, status, account_label, scopes, last_checked_at, created_at",
+      "id, provider, status, account_label, scopes, metadata, last_checked_at, created_at",
     );
 
   const integrationByProvider = new Map(
@@ -106,6 +108,23 @@ export default async function IntegrationsPage({
           const platformStatus = adapter.getPlatformStatus();
           const status: IntegrationStatus =
             integration?.status ?? "disconnected";
+          const metadata =
+            integration?.metadata &&
+            typeof integration.metadata === "object" &&
+            !Array.isArray(integration.metadata)
+              ? (integration.metadata as Record<string, unknown>)
+              : {};
+          const connectionMethod =
+            status !== "connected"
+              ? null
+              : metadata.auth_method === "access_token"
+                ? "Access token"
+                : metadata.auth_method === "oauth" ||
+                    adapter.capabilities.authorization === "oauth"
+                  ? "OAuth"
+                  : adapter.capabilities.authorization === "api_token"
+                    ? "Management API token"
+                    : "Guided workflow";
 
           return (
             <Card key={adapter.provider}>
@@ -119,11 +138,13 @@ export default async function IntegrationsPage({
                       {adapter.capabilities.name}
                     </CardTitle>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {adapter.capabilities.authorization === "oauth"
-                        ? "OAuth connection"
-                        : adapter.capabilities.authorization === "api_token"
-                          ? "Management API token"
-                          : "Guided manual workflow"}
+                      {adapter.provider === "vercel"
+                        ? "OAuth or access token"
+                        : adapter.capabilities.authorization === "oauth"
+                          ? "OAuth connection"
+                          : adapter.capabilities.authorization === "api_token"
+                            ? "Management API token"
+                            : "Guided manual workflow"}
                     </p>
                   </div>
                 </div>
@@ -136,6 +157,17 @@ export default async function IntegrationsPage({
                   >
                     {status.replaceAll("_", " ")}
                   </span>
+                  {adapter.provider === "vercel" &&
+                  status === "connected" &&
+                  platformStatus !== "connected" ? (
+                    <form action={disconnectIntegrationAction}>
+                      <input type="hidden" name="provider" value={adapter.provider} />
+                      <Button type="submit" size="sm" variant="ghost">
+                        <Unplug className="size-3.5" />
+                        Remove token
+                      </Button>
+                    </form>
+                  ) : null}
                   {adapter.capabilities.authorization === "api_token" &&
                   status === "connected" ? (
                     <form action={disconnectIntegrationAction}>
@@ -187,6 +219,12 @@ export default async function IntegrationsPage({
                       {integration?.account_label ?? "Not connected"}
                     </p>
                   </div>
+                  {connectionMethod ? (
+                    <div>
+                      <p className="text-muted-foreground">Connection method</p>
+                      <p className="mt-0.5 font-medium">{connectionMethod}</p>
+                    </div>
+                  ) : null}
                   <div>
                     <p className="text-muted-foreground">Last checked</p>
                     <p className="mt-0.5 font-medium">
@@ -221,15 +259,20 @@ export default async function IntegrationsPage({
                 {adapter.provider === "supabase" ? (
                   <SupabaseTokenForm connected={status === "connected"} />
                 ) : null}
+                {adapter.provider === "vercel" ? (
+                  <VercelTokenForm connected={status === "connected"} />
+                ) : null}
 
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  {adapter.capabilities.authorization === "api_token"
-                    ? "Supabase project transfers use the documented Management API. The token must see both the source and destination organization; transfers still require handover approval first."
-                    : adapter.capabilities.authorization === "manual"
-                      ? "Registrar actions stay manual. HandoverOS only records instructions and verifies DNS evidence."
-                      : platformStatus === "connected"
-                        ? "OAuth connects your account. Tokens are encrypted at rest and refreshed server-side; password and MFA are handled only by the provider."
-                        : "No provider calls are made yet. Add the required environment variables and complete the documented authorization flow to enable this adapter."}
+                  {adapter.provider === "vercel"
+                    ? "Vercel OAuth project permissions are still private beta. Use an access token if OAuth cannot access projects; the client always accepts the claim in Vercel."
+                    : adapter.capabilities.authorization === "api_token"
+                      ? "Supabase project transfers use the documented Management API. The token must see both the source and destination organization; transfers still require handover approval first."
+                      : adapter.capabilities.authorization === "manual"
+                        ? "Registrar actions stay manual. HandoverOS only records instructions and verifies DNS evidence."
+                        : platformStatus === "connected"
+                          ? "OAuth connects your account. Tokens are encrypted at rest and refreshed server-side; password and MFA are handled only by the provider."
+                          : "No provider calls are made yet. Add the required environment variables and complete the documented authorization flow to enable this adapter."}
                 </p>
               </CardContent>
             </Card>

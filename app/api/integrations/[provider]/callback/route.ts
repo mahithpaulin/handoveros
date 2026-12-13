@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 
+import { IntegrationError } from "@/lib/integrations/base";
 import { saveIntegrationCredentials } from "@/lib/integrations/credentials";
 import {
   exchangeGithubCode,
   getGithubViewer,
 } from "@/lib/integrations/github/oauth";
 import { consumeOAuthState } from "@/lib/integrations/oauth";
-import { fetchVercelUser } from "@/lib/integrations/vercel/client";
+import {
+  fetchVercelUser,
+  hasVercelProjectAccess,
+} from "@/lib/integrations/vercel/client";
 import { exchangeVercelCode } from "@/lib/integrations/vercel/oauth";
 import { decryptSecret } from "@/lib/security/crypto";
 import {
@@ -88,12 +92,21 @@ export async function GET(
       });
       const viewer = await fetchVercelUser(credentials.access_token);
 
+      if (!(await hasVercelProjectAccess(credentials.access_token))) {
+        throw new IntegrationError(
+          "Vercel authorized sign-in but withheld project permissions. Use an access token connection instead.",
+          "vercel_permissions_missing",
+          false,
+        );
+      }
+
       await saveIntegrationCredentials({
         developerId: user.id,
         provider,
         credentials: {
           ...credentials,
           username: viewer.username,
+          auth_method: "oauth",
         } as unknown as Json,
         accountLabel: viewer.username ?? viewer.email ?? viewer.id,
         scopes: credentials.scope
@@ -133,9 +146,16 @@ export async function GET(
     });
 
     return NextResponse.redirect(integrationsUrl({ connected: "github" }));
-  } catch {
+  } catch (error) {
     return NextResponse.redirect(
-      integrationsUrl({ error: "oauth_exchange_failed", provider }),
+      integrationsUrl({
+        error:
+          error instanceof IntegrationError &&
+          error.code === "vercel_permissions_missing"
+            ? "vercel_permissions"
+            : "oauth_exchange_failed",
+        provider,
+      }),
     );
   }
 }
