@@ -4,7 +4,6 @@ const PAGE_WIDTH = 612;
 const PAGE_HEIGHT = 792;
 const LEFT_MARGIN = 50;
 const TOP_Y = 760;
-const BOTTOM_Y = 60;
 
 function ascii(value: string) {
   return value
@@ -53,7 +52,6 @@ function wrapLine(text: string, maxChars: number) {
 
 function pageContent(title: string[] | null, body: string[]) {
   const commands = ["BT"];
-  let leading = 15;
 
   if (title && title.length > 0) {
     commands.push("/F2 18 Tf", `${LEFT_MARGIN} ${TOP_Y} Td`);
@@ -66,7 +64,7 @@ function pageContent(title: string[] | null, body: string[]) {
     commands.push(`${LEFT_MARGIN} ${TOP_Y} Td`);
   }
 
-  commands.push("/F1 11 Tf", `${leading} TL`);
+  commands.push("/F1 11 Tf", "15 TL");
   for (const line of body) {
     commands.push(`(${escapeText(line)}) Tj`, "T*");
   }
