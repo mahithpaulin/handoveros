@@ -1,9 +1,12 @@
-import { Plug, ShieldCheck } from "lucide-react";
+import { Link2, Plug, ShieldCheck, Unplug } from "lucide-react";
+import Link from "next/link";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { ProviderCapabilityCard } from "@/components/transfer/provider-capability-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { disconnectIntegrationAction } from "@/lib/actions/integrations";
 import { requireUser } from "@/lib/auth/require-user";
 import { listAdapters } from "@/lib/integrations";
 import { AUTOMATION_LABELS } from "@/lib/integrations/registry";
@@ -20,8 +23,24 @@ const STATUS_STYLES: Record<IntegrationStatus, string> = {
   error: "bg-destructive/10 text-destructive",
 };
 
-export default async function IntegrationsPage() {
+const PAGE_MESSAGES: Record<string, { variant: "success" | "destructive"; text: string }> = {
+  oauth_start_failed: { variant: "destructive", text: "Could not start the authorization flow." },
+  oauth_exchange_failed: { variant: "destructive", text: "The provider rejected the authorization. Try connecting again." },
+  oauth_denied: { variant: "destructive", text: "Authorization was cancelled or denied." },
+  oauth_invalid_callback: { variant: "destructive", text: "The provider returned an incomplete authorization response." },
+  oauth_session_lost: { variant: "destructive", text: "Your session expired during authorization. Sign in and reconnect." },
+  provider_not_configured: { variant: "destructive", text: "Provider credentials are not configured on this deployment." },
+  disconnected: { variant: "success", text: "Integration disconnected and stored credentials deleted." },
+  connected: { variant: "success", text: "Integration connected. Credentials are encrypted server-side." },
+};
+
+export default async function IntegrationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { supabase } = await requireUser();
+  const query = await searchParams;
   const adapters = listAdapters();
 
   const { data: integrations, error } = await supabase
@@ -49,6 +68,28 @@ export default async function IntegrationsPage() {
           relevant authorization is configured and approved.
         </AlertDescription>
       </Alert>
+
+      {typeof query.connected === "string" ? (
+        <Alert variant="success" className="mb-4">
+          <AlertDescription>
+            {PAGE_MESSAGES.connected.text}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {typeof query.disconnected === "string" ? (
+        <Alert variant="success" className="mb-4">
+          <AlertDescription>
+            {PAGE_MESSAGES.disconnected.text}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {typeof query.error === "string" ? (
+        <Alert variant="destructive" className="mb-4">
+          <AlertDescription>
+            {PAGE_MESSAGES[query.error]?.text ?? "Provider authorization failed."}
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       {error ? (
         <Alert variant="destructive" className="mb-6">
@@ -85,7 +126,7 @@ export default async function IntegrationsPage() {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-muted-foreground">
                     Platform: {platformStatus === "connected" ? "ready" : "not configured"}
                   </span>
@@ -94,6 +135,37 @@ export default async function IntegrationsPage() {
                   >
                     {status.replaceAll("_", " ")}
                   </span>
+                  {adapter.capabilities.authorization === "oauth" &&
+                  platformStatus === "connected" ? (
+                    status === "connected" ? (
+                      <>
+                        <Button asChild size="sm" variant="outline">
+                          <Link href={`/api/integrations/${adapter.provider}/start`}>
+                            <Link2 className="size-3.5" />
+                            Reconnect
+                          </Link>
+                        </Button>
+                        <form action={disconnectIntegrationAction}>
+                          <input
+                            type="hidden"
+                            name="provider"
+                            value={adapter.provider}
+                          />
+                          <Button type="submit" size="sm" variant="ghost">
+                            <Unplug className="size-3.5" />
+                            Disconnect
+                          </Button>
+                        </form>
+                      </>
+                    ) : (
+                      <Button asChild size="sm">
+                        <Link href={`/api/integrations/${adapter.provider}/start`}>
+                          <Link2 className="size-3.5" />
+                          Connect
+                        </Link>
+                      </Button>
+                    )
+                  ) : null}
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -136,9 +208,13 @@ export default async function IntegrationsPage() {
                 </div>
 
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  {platformStatus === "connected"
-                    ? "Platform credentials are present. Per-developer authorization is verified when a handover begins."
-                    : "No provider calls are made yet. Add the required environment variables and complete the documented authorization flow to enable this adapter."}
+                  {adapter.capabilities.authorization === "api_token"
+                    ? "Supabase uses a scoped Management API token. Token entry and least-privilege guidance are implemented with the Supabase transfer workflow."
+                    : adapter.capabilities.authorization === "manual"
+                      ? "Registrar actions stay manual. HandoverOS only records instructions and verifies DNS evidence."
+                      : platformStatus === "connected"
+                        ? "OAuth connects your account. Tokens are encrypted at rest and refreshed server-side; password and MFA are handled only by the provider."
+                        : "No provider calls are made yet. Add the required environment variables and complete the documented authorization flow to enable this adapter."}
                 </p>
               </CardContent>
             </Card>

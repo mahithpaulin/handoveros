@@ -87,6 +87,7 @@ export interface Database {
           domain_name: string | null;
           repo_full_name: string | null;
           vercel_project_id: string | null;
+          vercel_team_id: string | null;
           supabase_project_ref: string | null;
           status: ProjectStatus;
         } & Timestamps;
@@ -104,6 +105,7 @@ export interface Database {
           domain_name?: string | null;
           repo_full_name?: string | null;
           vercel_project_id?: string | null;
+          vercel_team_id?: string | null;
           supabase_project_ref?: string | null;
           status?: ProjectStatus;
         } & Partial<Timestamps>;
@@ -119,6 +121,7 @@ export interface Database {
           domain_name?: string | null;
           repo_full_name?: string | null;
           vercel_project_id?: string | null;
+          vercel_team_id?: string | null;
           supabase_project_ref?: string | null;
           status?: ProjectStatus;
           updated_at?: string;

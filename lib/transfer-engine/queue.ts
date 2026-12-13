@@ -1,5 +1,6 @@
 import "server-only";
 
+import { IntegrationError } from "@/lib/integrations/base";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { safeErrorMessage } from "@/lib/security/redact";
 import { nextRetryDelaySeconds } from "@/lib/transfer-engine/states";
@@ -166,7 +167,9 @@ export async function processClaimedTask(task: Tables<"transfer_tasks">) {
       await enqueueNextTask(task);
     }
   } catch (error) {
-    await markTaskFailed(task.id, error, true);
+    const retryable =
+      error instanceof IntegrationError ? error.retryable : true;
+    await markTaskFailed(task.id, error, retryable);
   }
 
   await refreshSessionProgress(task.handover_session_id);
