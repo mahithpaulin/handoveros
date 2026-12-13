@@ -61,6 +61,15 @@ function baseInput(): HandoverReportInput {
         completed_at: "2026-12-03T02:00:00.000Z",
       },
       {
+        provider: "github",
+        operation: "request_transfer",
+        status: "completed",
+        attempt_count: 1,
+        result: {},
+        last_error: null,
+        completed_at: "2026-12-03T02:30:00.000Z",
+      },
+      {
         provider: "domain",
         operation: "verify_domain",
         status: "completed",
@@ -119,7 +128,7 @@ test("report marks a complete handover as passing", () => {
   const report = buildHandoverReport(baseInput());
 
   assert.equal(report.summary.status, "completed");
-  assert.equal(report.summary.completed_tasks, 3);
+  assert.equal(report.summary.completed_tasks, 4);
   assert.equal(report.summary.outstanding_tasks, 0);
   assert.equal(report.summary.checks_failed, 0);
   assert.equal(report.summary.checks_warned, 0);
